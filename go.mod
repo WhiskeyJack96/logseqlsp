@@ -3,7 +3,7 @@ module github.com/WhiskeyJack96/logseqlsp
 go 1.26.12
 
 require (
-	github.com/go-resty/resty/v2 v2.7.0
+	github.com/go-resty/resty/v2 v2.17.2
 	github.com/spf13/cobra v1.6.1
 	github.com/tliron/glsp v0.1.1
 	golang.org/x/exp v0.0.0-20230108222341-4b8118a2686a
