@@ -1,7 +1,7 @@
 
 on:
   release:
-    types: [created, updated]
+    types: [created, edited]
 
 jobs:
   releases-matrix:
@@ -18,10 +18,10 @@ jobs:
           - goarch: arm64
             goos: windows
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
     - uses: wangyoucao577/go-release-action@v1
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         goos: ${{ matrix.goos }}
         goarch: ${{ matrix.goarch }}
-        goversion: "https://dl.google.com/go/go1.20.1.linux-amd64.tar.gz"
+        goversion: "https://dl.google.com/go/go1.26.12.linux-amd64.tar.gz"

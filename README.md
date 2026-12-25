@@ -1,11 +1,12 @@
 ## A LSP implementation for LogSeq flavored markdown
 
+> **Unmaintained.** There is no active feature development or support. The repository stays open for automated dependency patches; this is not a promise of security fixes or new releases. For the current dependency fixes, build from source. Older release assets and the old checked-in binary don't receive these updates.
+
 - Attempts to improve the cli editing experience of markdown files that have log seq embed and queries by support hover, go to definition, and select references
-- If you have ideas for additional features please let me know :)
 
 ## Usage
 
-- Download the release or build from source and copy the binary into your path. Then configure your lsp integration with the binary name.
+- Build from source with `go build -o logseqlsp .` and put the binary on your PATH. Then configure your lsp integration with the binary name.
 - Editor configuration examples:
   - In helix add this to `~/.config/helix/languages.toml`
     - ```yaml
@@ -25,12 +26,3 @@
         (add-to-list 'eglot-server-programs '(markdown-mode . ("logseqlsp" "-t" "{your-token}" "--log-file" "{/path/to/file}")))
         (add-hook 'markdown-mode-hook 'eglot-ensure))
       ```
-
-## Planned features
-  - Support for code actions to do the following will be hit in the next pass
-    - Rotate between todo, doing, done
-    - Create page if it does not exist
-  - Support for autocomplete on tags, properties, links will be added after code actions
-  - Refactor/Rename page/tag/property might be possible
-  - Tree Sitter syntax file may be added (help appreciated)
-  - Virtual text for neovim will likely require an nvim plugin (help appreciate)
