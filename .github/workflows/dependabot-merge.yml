@@ -1,0 +1,50 @@
+name: Merge tested Dependabot patches
+
+on:
+  workflow_run:
+    workflows: [Go]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # No checkout, artifacts or execution of PR content in this write-enabled workflow.
+      - name: Merge a bot-authored Go patch at the tested SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TESTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          number="$(gh api "repos/$REPO/commits/$TESTED_SHA/pulls" --paginate --slurp |
+            jq -r --arg sha "$TESTED_SHA" --arg repo "$REPO" '
+              [ .[][] | select(
+                .state == "open" and .draft == false and
+                .user.login == "dependabot[bot]" and .user.type == "Bot" and
+                .base.ref == "main" and .base.repo.full_name == $repo and
+                .head.repo.full_name == $repo and .head.sha == $sha and
+                (.head.ref | startswith("dependabot/go_modules/"))
+              ) ] | if length == 1 then .[0].number else empty end')"
+          [[ "$number" =~ ^[0-9]+$ ]] || exit 0
+          pr="$(gh api "repos/$REPO/pulls/$number")"
+          [[ "$(jq -r .head.sha <<< "$pr")" == "$TESTED_SHA" ]] || exit 0
+          title="$(jq -r .title <<< "$pr")"
+          patch_pattern='^Bump [^[:space:]]+ from v?([0-9]+)\.([0-9]+)\.([0-9]+) to v?([0-9]+)\.([0-9]+)\.([0-9]+)$'
+          [[ "$title" =~ $patch_pattern ]] || exit 0
+          [[ "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}" == "${BASH_REMATCH[4]}.${BASH_REMATCH[5]}" ]] || exit 0
+          (( 10#${BASH_REMATCH[6]} > 10#${BASH_REMATCH[3]} )) || exit 0
+          gh api "repos/$REPO/pulls/$number/files" --paginate --slurp |
+            jq -e '[.[][]] | length > 0 and all(.[]; (.filename == "go.mod" or .filename == "go.sum") and .status == "modified")' >/dev/null || exit 0
+          gh api --method PUT "repos/$REPO/pulls/$number/merge" \
+            -f sha="$TESTED_SHA" -f merge_method=squash --jq '.merged' | grep -qx true
